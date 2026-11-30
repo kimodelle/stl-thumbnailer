@@ -1,0 +1,17 @@
+pkgbase = stl-thumbnailer
+	pkgdesc = KIO thumbnailer that renders STL and STEP 3D models as preview icons
+	pkgver = 1.1.0
+	pkgrel = 1
+	url = https://github.com/kimodelle/stl-thumbnailer
+	arch = x86_64
+	license = MIT
+	makedepends = gcc
+	makedepends = make
+	makedepends = pkgconf
+	makedepends = git
+	depends = qt6-base
+	depends = kio
+	source = git+https://github.com/kimodelle/stl-thumbnailer.git#tag=v1.1.0
+	sha256sums = SKIP
+
+pkgname = stl-thumbnailer

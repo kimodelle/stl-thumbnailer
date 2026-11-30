@@ -1,0 +1,18 @@
+{
+    "CacheThumbnail": true,
+    "ThumbnailerVersion": 2,
+    "KPlugin": {
+        "Name": "STL and STEP 3D Models",
+        "Description": "Renders preview thumbnails of STL and STEP 3D models",
+        "MimeTypes": [
+            "model/stl",
+            "model/x.stl-ascii",
+            "model/x.stl-binary",
+            "application/sla",
+            "application/vnd.ms-pki.stl",
+            "model/step"
+        ],
+        "License": "MIT",
+        "Version": "1.1.0"
+    }
+}

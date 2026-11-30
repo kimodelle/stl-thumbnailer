@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 The stl-thumbnailer authors
+# SPDX-License-Identifier: MIT
+
+build/
+build-*/
+*.o
+*.so
+*.moc

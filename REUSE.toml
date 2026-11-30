@@ -1,0 +1,10 @@
+version = 1
+
+SPDX-PackageName = "stl-thumbnailer"
+SPDX-PackageSupplier = "The stl-thumbnailer authors"
+
+[[annotations]]
+path = ["README.md", "src/stlthumbnail.json", "docs/dolphin-preview.png", ".SRCINFO"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 The stl-thumbnailer authors"
+SPDX-License-Identifier = "MIT"
