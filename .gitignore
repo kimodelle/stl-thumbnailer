@@ -6,3 +6,8 @@ build-*/
 *.o
 *.so
 *.moc
+
+# makepkg working directories when the package is built in the checkout:
+# pkg/ holds the package tree, src/stl-thumbnailer the cloned source
+pkg/
+src/stl-thumbnailer/
