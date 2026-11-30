@@ -8,19 +8,6 @@ application that uses KIO previews.
 
 ![Dolphin showing preview icons for four STL files](docs/dolphin-preview.png)
 
-## Features
-
-- Binary **and** ASCII STL
-- **STEP** (ISO 10303-21) parts and assemblies, including planar, cylindrical,
-  conical, spherical and toroidal faces
-- Shaded three-quarter view on a transparent background, so previews fit light
-  and dark themes
-- Automatic simplification of dense meshes: a 500,000-triangle, 25 MB model
-  previews in about half a second
-- Pure Qt rendering — no OpenGL, and no CAD toolkit: STEP is read by the small
-  B-rep tessellator in `src/stepmesh.cpp`, so OpenCASCADE/OCCT is not needed
-- Works for any KIO client, not just Dolphin
-
 ## Install
 
 On Arch and Artix, install the prebuilt package from the
@@ -42,6 +29,19 @@ makepkg -si
 Other distributions build the plugin with CMake, see
 [Build and install](#build-and-install). Afterwards
 [enable previews](#enable-previews) in Dolphin and restart it.
+
+## Features
+
+- Binary **and** ASCII STL
+- **STEP** (ISO 10303-21) parts and assemblies, including planar, cylindrical,
+  conical, spherical and toroidal faces
+- Shaded three-quarter view on a transparent background, so previews fit light
+  and dark themes
+- Automatic simplification of dense meshes: a 500,000-triangle, 25 MB model
+  previews in about half a second
+- Pure Qt rendering — no OpenGL, and no CAD toolkit: STEP is read by the small
+  B-rep tessellator in `src/stepmesh.cpp`, so OpenCASCADE/OCCT is not needed
+- Works for any KIO client, not just Dolphin
 
 ## Requirements
 
