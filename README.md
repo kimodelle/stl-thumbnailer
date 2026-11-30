@@ -8,6 +8,28 @@ application that uses KIO previews.
 
 ![Dolphin showing preview icons for four STL files](docs/dolphin-preview.png)
 
+## Install
+
+On Arch and Artix, install the prebuilt package from the
+[latest release](https://github.com/kimodelle/stl-thumbnailer/releases/latest) —
+nothing is compiled:
+
+```sh
+sudo pacman -U stl-thumbnailer-1.1.0-1-x86_64.pkg.tar.zst
+```
+
+Or build the package yourself from the `PKGBUILD`:
+
+```sh
+git clone https://github.com/kimodelle/stl-thumbnailer
+cd stl-thumbnailer
+makepkg -si
+```
+
+Other distributions build the plugin with CMake, see
+[Build and install](#build-and-install). Afterwards
+[enable previews](#enable-previews) in Dolphin and restart it.
+
 ## Features
 
 - Binary **and** ASCII STL
