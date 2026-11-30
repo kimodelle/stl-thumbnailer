@@ -7,7 +7,10 @@ build-*/
 *.so
 *.moc
 
-# makepkg working directories when the package is built in the checkout:
-# pkg/ holds the package tree, src/stl-thumbnailer the cloned source
+# makepkg output when the package is built in the checkout: pkg/ holds the
+# package tree, stl-thumbnailer/ the bare VCS clone and src/stl-thumbnailer
+# its checkout, plus the finished .pkg.tar.zst in the top level
 pkg/
+stl-thumbnailer/
 src/stl-thumbnailer/
+*.pkg.tar.zst
