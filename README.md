@@ -26,6 +26,13 @@ cd stl-thumbnailer
 makepkg -si
 ```
 
+Upgrading from 1.1.0? KIO keeps serving the previews it cached with the old
+renderer, so clear them once after installing:
+
+```sh
+rm -rf ~/.cache/thumbnails/*
+```
+
 Other distributions build the plugin with CMake, see
 [Build and install](#build-and-install). Afterwards
 [enable previews](#enable-previews) in Dolphin and restart it.
@@ -98,9 +105,9 @@ it with `PLUGIN_DIR=...` and `DESTDIR=...`. `sudo make uninstall` and
    large enough for your models.
 3. Press <kbd>F5</kbd> to refresh the view.
 
-Thumbnails are cached in `~/.cache/thumbnails`. After updating the plugin,
-clear that directory, or bump `ThumbnailerVersion` in
-`src/stlthumbnail.json` so KIO discards the old cached previews on its own.
+Thumbnails are cached in `~/.cache/thumbnails`. KIO does not invalidate them
+when the plugin is updated, so after upgrading clear that directory and press
+<kbd>F5</kbd>.
 
 ## How it works
 
