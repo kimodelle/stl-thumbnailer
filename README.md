@@ -129,9 +129,12 @@ the common alternative STL MIME types and `model/step`.
   files preview as one assembled model. Faces on surface types the reader does
   not model are filled with the polygon spanned by their boundary.
 - `src/stlrenderer.cpp` centers and normalizes the model, rotates it into a
-  three-quarter view with model Z as up, sorts the triangles back to front,
-  draws them with flat shading into a 2x supersampled transparent image and
-  scales the result down for smooth edges.
+  three-quarter view with model Z as up, and draws the triangles with flat
+  shading. Depth is resolved per pixel by a z-buffer, so the triangles need no
+  draw order and a farther face can never paint over a nearer one; faces are
+  not back-face culled, and the buffer hides the back sides of closed models
+  instead. Thumbnails up to 512 px are rendered at twice the size and scaled
+  down for smooth edges.
 - `src/stlthumbnail.cpp` is the `KIO::ThumbnailCreator` entry point and picks
   the reader from the MIME type and file suffix.
 
