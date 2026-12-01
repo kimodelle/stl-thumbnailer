@@ -8,11 +8,6 @@
 
 #include "stlmesh.h"
 
-#include <QColor>
-#include <QPainter>
-#include <QPen>
-#include <QPolygonF>
-#include <QTransform>
 #include <QVector3D>
 
 #include <algorithm>
@@ -27,8 +22,9 @@ constexpr qreal kMargin = 0.94; // share of the frame the model may use
 constexpr int kMaxRenderSide = 1024;
 
 struct ViewTriangle {
-    QPointF points[3];
-    float depth;
+    float x[3];
+    float y[3];
+    float z[3];
     float shade;
 };
 
@@ -38,14 +34,14 @@ QVector3D normalized(const QVector3D &v)
     return length > 0.0f ? v / length : QVector3D();
 }
 
-QColor shadeColor(float amount)
+QRgb shadeColor(float amount)
 {
     // Neutral steel tone, readable on both light and dark backgrounds.
     const float factor = std::clamp(amount, 0.2f, 1.3f);
     auto channel = [factor](int value) {
         return std::clamp(int(std::lround(value * factor)), 0, 255);
     };
-    return QColor(channel(158), channel(168), channel(182));
+    return qRgba(channel(158), channel(168), channel(182), 255);
 }
 }
 
@@ -96,17 +92,18 @@ QImage renderStlThumbnail(const StlMesh &mesh, const QSize &size)
             normal /= normalLength;
         // Faces are not back-face culled: simplification can flip the winding
         // of small triangles, and culling those leaves holes in the surface.
-        // Depth sorting hides the back sides of closed models instead.
+        // The depth buffer hides the back sides of closed models instead.
 
         ViewTriangle triangle;
         for (int k = 0; k < 3; ++k) {
-            triangle.points[k] = QPointF(view[k].x(), view[k].y());
+            triangle.x[k] = view[k].x();
+            triangle.y[k] = view[k].y();
+            triangle.z[k] = view[k].z();
             minX = std::min(minX, view[k].x());
             minY = std::min(minY, view[k].y());
             maxX = std::max(maxX, view[k].x());
             maxY = std::max(maxY, view[k].y());
         }
-        triangle.depth = (view[0].z() + view[1].z() + view[2].z()) / 3.0f;
 
         // Shading ignores the winding too, so flipped triangles blend in.
         const float diffuse = std::abs(QVector3D::dotProduct(normal, light));
@@ -132,47 +129,65 @@ QImage renderStlThumbnail(const StlMesh &mesh, const QSize &size)
     const qreal fit = std::min(modelWidth > 0.0 ? frame / modelWidth : std::numeric_limits<qreal>::max(),
                                modelHeight > 0.0 ? frame / modelHeight : std::numeric_limits<qreal>::max());
 
-    QTransform transform;
-    transform.translate(renderSize.width() / 2.0, renderSize.height() / 2.0);
-    transform.scale(fit, -fit);
-    transform.translate(-(qreal(minX) + qreal(maxX)) / 2.0, -(qreal(minY) + qreal(maxY)) / 2.0);
-
-    // Painter's algorithm: far triangles first.
-    std::sort(triangles.begin(), triangles.end(), [](const ViewTriangle &a, const ViewTriangle &b) {
-        return a.depth < b.depth;
-    });
+    const qreal halfWidth = renderSize.width() / 2.0;
+    const qreal halfHeight = renderSize.height() / 2.0;
+    const qreal centerX = (qreal(minX) + qreal(maxX)) / 2.0;
+    const qreal centerY = (qreal(minY) + qreal(maxY)) / 2.0;
 
     QImage image(renderSize, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
-    {
-        QPainter painter(&image);
-        // No per-polygon antialiasing: the antialiased edges of neighbouring
-        // triangles leave pale seams all over a dense surface. The image is
-        // supersampled below, which smooths the silhouette just as well.
-        painter.setRenderHint(QPainter::Antialiasing, false);
-        QPolygonF polygon;
-        for (const ViewTriangle &triangle : triangles) {
-            const QColor color = shadeColor(triangle.shade);
-            painter.setBrush(color);
-            painter.setPen(QPen(color, 0));
 
-            const QPointF a = transform.map(triangle.points[0]);
-            const QPointF b = transform.map(triangle.points[1]);
-            const QPointF c = transform.map(triangle.points[2]);
-            const QPointF centroid = (a + b + c) / 3.0;
+    const int width = renderSize.width();
+    const int height = renderSize.height();
+    // Depth buffer: -infinity is the empty background. Larger view-space z is
+    // nearer to the camera, so a pixel keeps the largest z that covers it.
+    std::vector<float> depth(size_t(width) * size_t(height), -std::numeric_limits<float>::infinity());
+    QRgb *bits = reinterpret_cast<QRgb *>(image.bits());
+    const qsizetype stride = image.bytesPerLine() / qsizetype(sizeof(QRgb));
 
-            // Grow each triangle by half a pixel so neighbours stay glued
-            // together even where the rasterizer rounds their shared edge
-            // differently. Overdraw is invisible because the color is opaque.
-            auto grown = [&centroid](const QPointF &point) {
-                const QPointF delta = point - centroid;
-                const qreal length = std::hypot(delta.x(), delta.y());
-                return length > 0.0 ? point + delta / length * 0.6 : point;
-            };
+    for (const ViewTriangle &triangle : triangles) {
+        float px[3];
+        float py[3];
+        for (int k = 0; k < 3; ++k) {
+            px[k] = float(halfWidth + fit * (qreal(triangle.x[k]) - centerX));
+            py[k] = float(halfHeight - fit * (qreal(triangle.y[k]) - centerY));
+        }
 
-            polygon.clear();
-            polygon << grown(a) << grown(b) << grown(c);
-            painter.drawPolygon(polygon);
+        // Barycentric coverage of the pixel centre. The signed area normalizes
+        // both windings, so the test does not depend on triangle orientation.
+        const float area = (px[1] - px[0]) * (py[2] - py[0]) - (px[2] - px[0]) * (py[1] - py[0]);
+        if (std::abs(area) < 1e-9f)
+            continue;
+
+        const int x0 = std::max(0, int(std::floor(std::min({px[0], px[1], px[2]}))));
+        const int x1 = std::min(width - 1, int(std::ceil(std::max({px[0], px[1], px[2]}))));
+        const int y0 = std::max(0, int(std::floor(std::min({py[0], py[1], py[2]}))));
+        const int y1 = std::min(height - 1, int(std::ceil(std::max({py[0], py[1], py[2]}))));
+        if (x0 > x1 || y0 > y1)
+            continue;
+
+        const QRgb color = shadeColor(triangle.shade);
+
+        for (int y = y0; y <= y1; ++y) {
+            const float sampleY = float(y) + 0.5f;
+            QRgb *row = bits + y * stride;
+            float *depthRow = depth.data() + size_t(y) * size_t(width);
+            for (int x = x0; x <= x1; ++x) {
+                const float sampleX = float(x) + 0.5f;
+                const float w0 = ((px[1] - sampleX) * (py[2] - sampleY) - (px[2] - sampleX) * (py[1] - sampleY)) / area;
+                const float w1 = ((px[2] - sampleX) * (py[0] - sampleY) - (px[0] - sampleX) * (py[2] - sampleY)) / area;
+                const float w2 = 1.0f - w0 - w1;
+                // Inclusive edges: neighbouring triangles both cover the pixels
+                // along their shared border, so no seams appear between them.
+                if (w0 < 0.0f || w1 < 0.0f || w2 < 0.0f)
+                    continue;
+
+                const float z = w0 * triangle.z[0] + w1 * triangle.z[1] + w2 * triangle.z[2];
+                if (z > depthRow[x]) {
+                    depthRow[x] = z;
+                    row[x] = color;
+                }
+            }
         }
     }
 

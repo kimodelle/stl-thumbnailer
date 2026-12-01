@@ -3,7 +3,7 @@
 # Maintainer: kimodelle <277880656+kimodelle@users.noreply.github.com>
 
 pkgname=stl-thumbnailer
-pkgver=1.1.0
+pkgver=1.1.1
 pkgrel=1
 pkgdesc='KIO thumbnailer that renders STL and STEP 3D models as preview icons'
 arch=('x86_64')

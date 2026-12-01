@@ -7,6 +7,21 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-01
+
+### Fixed
+
+- Previews no longer show wrong-shade facet patches on flat walls, streaks
+  where two surfaces meet, or rounded-off corners. The renderer now resolves
+  depth per pixel, so the nearest surface wins everywhere, instead of sorting
+  whole triangles by centroid depth and letting a farther one paint over a
+  nearer one. Dropping that sort also makes dense models render faster.
+
+### Changed
+
+- `ThumbnailerVersion` is 3, so KIO discards the previews cached by 1.1.0,
+  which contain the artefacts described above.
+
 ## [1.1.0] - 2026-11-27
 
 First public release.

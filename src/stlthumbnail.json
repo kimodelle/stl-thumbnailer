@@ -1,6 +1,6 @@
 {
     "CacheThumbnail": true,
-    "ThumbnailerVersion": 2,
+    "ThumbnailerVersion": 3,
     "KPlugin": {
         "Name": "STL and STEP 3D Models",
         "Description": "Renders preview thumbnails of STL and STEP 3D models",
@@ -13,6 +13,6 @@
             "model/step"
         ],
         "License": "MIT",
-        "Version": "1.1.0"
+        "Version": "1.1.1"
     }
 }

@@ -15,7 +15,7 @@ On Arch and Artix, install the prebuilt package from the
 nothing is compiled:
 
 ```sh
-sudo pacman -U stl-thumbnailer-1.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U stl-thumbnailer-1.1.1-1-x86_64.pkg.tar.zst
 ```
 
 Or build the package yourself from the `PKGBUILD`:
