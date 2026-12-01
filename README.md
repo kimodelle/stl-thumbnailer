@@ -6,7 +6,7 @@ A KIO thumbnail plugin for KDE Frameworks 6 that gives STL and STEP 3D models
 real preview icons in Dolphin, Plasma file dialogs and any other KDE
 application that uses KIO previews.
 
-![Dolphin showing preview icons for four STL files](docs/dolphin-preview.png)
+![Preview icons for eight STL models, with their file names](docs/dolphin-preview.png)
 
 ## Install
 
