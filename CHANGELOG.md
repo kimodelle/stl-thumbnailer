@@ -57,5 +57,6 @@ First public release.
 
 ### Changed
 
-- `ThumbnailerVersion` is 2, so KIO discards previews cached by earlier builds
-  instead of showing stale results.
+- `ThumbnailerVersion` in the plugin metadata is 2. KIO 6 does not read that
+  field, so on its own it does not invalidate anything; being the first release,
+  no cached previews predated it in any case.
