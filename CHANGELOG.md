@@ -19,8 +19,21 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `ThumbnailerVersion` is 3, so KIO discards the previews cached by 1.1.0,
-  which contain the artefacts described above.
+- `ThumbnailerVersion` in the plugin metadata is now 3. KIO 6 does not read
+  that field, so on its own it does not invalidate anything.
+
+### Notes
+
+- KIO keys its preview cache on the file, not on the thumbnailer version, so
+  previews rendered by 1.1.0 keep being shown after upgrading, artefacts and
+  all, until the cache is cleared or the entries are evicted. Clear it once
+  after upgrading:
+
+  ```sh
+  rm -rf ~/.cache/thumbnails/*
+  ```
+
+  Dolphin regenerates whatever it needs the next time it shows a folder.
 
 ## [1.1.0] - 2026-11-27
 
