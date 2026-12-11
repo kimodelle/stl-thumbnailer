@@ -1,9 +1,9 @@
-# STL and STEP thumbnails for KDE
+# STL, STEP and OBJ thumbnails for KDE
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A KIO thumbnail plugin for KDE Frameworks 6 that gives STL and STEP 3D models
-real preview icons in Dolphin, Plasma file dialogs and any other KDE
+A KIO thumbnail plugin for KDE Frameworks 6 that gives STL, STEP and OBJ 3D
+models real preview icons in Dolphin, Plasma file dialogs and any other KDE
 application that uses KIO previews.
 
 ![Preview icons for six STL models, with their file names](docs/dolphin-preview.png)
@@ -42,6 +42,8 @@ Other distributions build the plugin with CMake, see
 - Binary **and** ASCII STL
 - **STEP** (ISO 10303-21) parts and assemblies, including planar, cylindrical,
   conical, spherical and toroidal faces
+- **OBJ** (Wavefront): positions and faces, with quads and larger polygons
+  fanned into triangles, and texture and normal indices ignored
 - Shaded three-quarter view on a transparent background, so previews fit light
   and dark themes
 - Automatic simplification of dense meshes: a 500,000-triangle, 25 MB model
@@ -101,7 +103,7 @@ it with `PLUGIN_DIR=...` and `DESTDIR=...`. `sudo make uninstall` and
 
 1. Open Dolphin and go to **Configure Dolphin → Interface → Previews**
    (older versions: **General → Previews**).
-2. Check **STL and STEP 3D Models** and make sure the maximum file size is
+2. Check **STL, STEP and OBJ 3D Models** and make sure the maximum file size is
    large enough for your models.
 3. Press <kbd>F5</kbd> to refresh the view.
 
@@ -113,12 +115,22 @@ when the plugin is updated, so after upgrading clear that directory and press
 
 KIO discovers thumbnail plugins in `<qt plugin dir>/kf6/thumbcreator` and picks
 one by MIME type. `src/stlthumbnail.json` registers the plugin for `model/stl`,
-the common alternative STL MIME types and `model/step`.
+the common alternative STL MIME types, `model/step` and `model/obj`.
 
 - `src/stlmesh.cpp` reads binary and ASCII STL. Binary files whose declared
   triangle count does not match the file size are rejected rather than parsed
   as garbage. Meshes above 80,000 triangles are simplified by merging vertices
   on a spatial grid, which keeps the surface closed instead of leaving holes.
+- `src/objmesh.cpp` reads OBJ. Positions come from `v` lines and faces from
+  `f` lines; the position index of each corner is resolved, texture and normal
+  indices are dropped, negative (relative) indices are counted back from the
+  vertices read so far, and a face with more than three corners is fanned into
+  triangles. Material, group, smoothing and free-form lines are skipped. OBJ
+  has no field for the up axis: a model that stands along Y, as Blender's
+  exporter writes it by default, is turned to the renderer's Z-up, while a
+  model that already stands along Z is left alone. The decision comes from
+  where the model touches the zero plane, and from the Blender header when the
+  geometry is ambiguous.
 - `src/stepmesh.cpp` reads STEP. A STEP solid is a set of faces on analytic
   surfaces, so the reader parses the entity table, samples each face's boundary
   curves (lines, conics, rational and non-rational B-splines), maps the loops
@@ -151,10 +163,10 @@ Restart Dolphin after installing — a running instance does not pick up newly
 enabled preview plugins. If you built into a custom prefix, that plugin
 directory must be in `QT_PLUGIN_PATH` when Dolphin starts.
 
-**No icon for a specific file.** The file may not be detected as `model/stl`
-or `model/step` (check with `xdg-mime query filetype model.stl`), it may exceed
-the preview size limit in Dolphin's settings, or it may be a cached "no
-preview" result from before the plugin was installed. Clearing
+**No icon for a specific file.** The file may not be detected as `model/stl`,
+`model/step` or `model/obj` (check with `xdg-mime query filetype model.stl`), it
+may exceed the preview size limit in Dolphin's settings, or it may be a cached
+"no preview" result from before the plugin was installed. Clearing
 `~/.cache/thumbnails` and pressing <kbd>F5</kbd> usually fixes the latter.
 
 **A STEP preview is empty or looks wrong.** The reader covers the geometry that

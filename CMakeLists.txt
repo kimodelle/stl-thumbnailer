@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-project(stlthumbnail VERSION 1.1.1 LANGUAGES CXX)
+project(stlthumbnail VERSION 1.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +26,7 @@ find_package(KF6KIO REQUIRED)
 kcoreaddons_add_plugin(stlthumbnail
     INSTALL_NAMESPACE "kf6/thumbcreator"
     SOURCES
+        src/objmesh.cpp
         src/stepmesh.cpp
         src/stlmesh.cpp
         src/stlrenderer.cpp

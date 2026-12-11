@@ -12,7 +12,7 @@
 
 PLUGIN     := stlthumbnail
 BUILD_DIR  := build
-SOURCES    := src/stepmesh.cpp src/stlmesh.cpp src/stlrenderer.cpp src/stlthumbnail.cpp
+SOURCES    := src/objmesh.cpp src/stepmesh.cpp src/stlmesh.cpp src/stlrenderer.cpp src/stlthumbnail.cpp
 OBJECTS    := $(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SOURCES))
 
 CXX        ?= g++

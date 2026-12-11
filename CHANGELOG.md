@@ -7,6 +7,26 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- Thumbnails for Wavefront OBJ models, registered for `model/obj` and
+  `application/x-tgif`: positions come from `v` lines and faces from `f` lines,
+  faces with more than three corners are fanned into triangles, negative
+  (relative) indices are resolved, and texture and normal indices are ignored.
+  A file whose MIME type is wrong or unknown is still read as OBJ when its name
+  ends in `.obj`.
+- OBJ previews stand upright. OBJ has no field for the up axis, so the reader
+  turns a model that stands along Y — Blender's default export — into the
+  renderer's Z-up space, with the front of the model towards the camera. A
+  model that already stands along Z keeps its coordinates.
+
+### Changed
+
+- The plugin is now called "STL, STEP and OBJ 3D Models", so the preview
+  checkbox in Dolphin and the file-type list name OBJ as well.
+
 ## [1.1.1] - 2026-12-01
 
 ### Fixed
