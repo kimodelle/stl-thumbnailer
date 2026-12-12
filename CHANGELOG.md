@@ -18,9 +18,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   A file whose MIME type is wrong or unknown is still read as OBJ when its name
   ends in `.obj`.
 - OBJ previews stand upright. OBJ has no field for the up axis, so the reader
-  turns a model that stands along Y — Blender's default export — into the
-  renderer's Z-up space, with the front of the model towards the camera. A
-  model that already stands along Z keeps its coordinates.
+  turns a model that stands along Y — Blender's default export, and what game
+  engines and other DCC tools write — into the renderer's Z-up space, with the
+  front of the model towards the camera. A model that already stands along Z,
+  as CAD tools write it, keeps its coordinates. The up axis is taken from where
+  the model touches the zero plane, then from which axis's bottom covers the
+  model's footprint, then from an up-axis note or an exporter name in the file
+  header.
 
 ### Changed
 

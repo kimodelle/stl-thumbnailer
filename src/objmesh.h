@@ -18,10 +18,10 @@ class StlMesh;
  * are ignored, and negative (relative) indices are resolved. Material, group,
  * smoothing and free-form lines are skipped.
  *
- * OBJ has no field for the up axis. A model that stands along Y, as Blender's
- * exporter writes it by default, is turned to the Z-up that the renderer draws,
- * with its front towards the camera. A model that already stands along Z stays
- * as it is.
+ * OBJ has no field for the up axis. A model that stands along Y, as game
+ * engines, Blender and other DCC tools write it, is turned to the Z-up that the
+ * renderer draws, with its front towards the camera. A model that already
+ * stands along Z, as CAD tools write it, stays as it is.
  *
  * Returns false if the file holds no usable geometry.
  */

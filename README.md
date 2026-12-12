@@ -126,11 +126,12 @@ the common alternative STL MIME types, `model/step` and `model/obj`.
   indices are dropped, negative (relative) indices are counted back from the
   vertices read so far, and a face with more than three corners is fanned into
   triangles. Material, group, smoothing and free-form lines are skipped. OBJ
-  has no field for the up axis: a model that stands along Y, as Blender's
-  exporter writes it by default, is turned to the renderer's Z-up, while a
-  model that already stands along Z is left alone. The decision comes from
-  where the model touches the zero plane, and from the Blender header when the
-  geometry is ambiguous.
+  has no field for the up axis: a model that stands along Y, as game engines,
+  Blender and other DCC tools write it, is turned to the renderer's Z-up, while
+  a model that already stands along Z is left alone. The decision comes from
+  where the model touches the zero plane, then from which axis's bottom covers
+  the model's footprint, and last from an up-axis note or an exporter name in
+  the header comments.
 - `src/stepmesh.cpp` reads STEP. A STEP solid is a set of faces on analytic
   surfaces, so the reader parses the entity table, samples each face's boundary
   curves (lines, conics, rational and non-rational B-splines), maps the loops

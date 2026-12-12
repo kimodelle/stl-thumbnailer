@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 
 namespace
 {
@@ -59,12 +60,106 @@ int readFloats(const char *p, const char *end, float *values, int count)
     return count;
 }
 
-/// True if the file starts like an export from Blender. Its exporter writes
-/// `# Blender <version>` in the first lines and uses Y as up by default.
-bool hasBlenderHeader(const QByteArray &data)
+/// Component \p axis of \p v, with 0 for x, 1 for y and 2 for z.
+float component(const QVector3D &v, int axis)
 {
-    const QByteArray head = data.left(4096);
-    return head.contains("Blender") || head.contains("blender.org");
+    return axis == 0 ? v.x() : axis == 1 ? v.y() : v.z();
+}
+
+bool isLetter(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
+/// Reads a comment that names an up axis, such as `# up axis: Y`.
+/// Returns 1 for Y up, -1 for Z up, and 0 if the comment names neither.
+int axisNamedUp(const QByteArray &comment)
+{
+    static const char *const markers[] = {"up axis", "upaxis"};
+    for (const char *marker : markers) {
+        const int at = comment.indexOf(marker);
+        if (at < 0)
+            continue;
+        for (int i = at + int(std::strlen(marker)); i < comment.size(); ++i) {
+            const char c = comment.at(i);
+            // Only a lone letter is an axis name; skip words like "is".
+            const bool lone = i + 1 >= comment.size() || !isLetter(comment.at(i + 1));
+            if (lone && c == 'y')
+                return 1;
+            if (lone && c == 'z')
+                return -1;
+        }
+    }
+    return 0;
+}
+
+/// True if the header comments of \p data say that the model is Y-up, either
+/// in an up-axis note or in the name of the exporter. Game engines and DCC
+/// tools mostly write Y, CAD tools mostly Z, and the note wins over the name.
+bool declaresYUp(const QByteArray &data)
+{
+    // The exporters the test files showed writing Y as up.
+    static const char *const yUpTools[] = {"blender", "milkshape 3d"};
+    // The one the test files showed writing Z as up.
+    static const char *const zUpTools[] = {"max2obj"};
+
+    // Only comments count; an object or material name could hold anything.
+    QList<QByteArray> comments;
+    const QList<QByteArray> lines = data.left(4096).toLower().split('\n');
+    for (const QByteArray &rawLine : lines) {
+        const QByteArray line = rawLine.trimmed();
+        if (line.startsWith('#'))
+            comments.append(line);
+    }
+
+    // An up-axis note says more than the name of the tool that wrote it.
+    for (const QByteArray &comment : comments) {
+        const int axis = axisNamedUp(comment);
+        if (axis != 0)
+            return axis > 0;
+    }
+    for (const QByteArray &comment : comments) {
+        for (const char *tool : yUpTools) {
+            if (comment.contains(tool))
+                return true;
+        }
+        for (const char *tool : zUpTools) {
+            if (comment.contains(tool))
+                return false;
+        }
+    }
+    return false;
+}
+
+/// How much of the model's footprint the bottom 5% of one axis covers, from 0
+/// (a point or a line) to 1 (the whole width and depth). A model that stands
+/// on a flat base fills its footprint there; a side of a model does not.
+double baseCoverage(const QVector<QVector3D> &vertices, int axis, const QVector3D &min, const QVector3D &max)
+{
+    const int acrossA = 0;
+    const int acrossB = axis == 1 ? 2 : 1;
+    const float slabTop = component(min, axis) + 0.05f * (component(max, axis) - component(min, axis));
+
+    float loA = std::numeric_limits<float>::infinity();
+    float hiA = -loA;
+    float loB = loA;
+    float hiB = -loA;
+    for (const QVector3D &v : vertices) {
+        if (component(v, axis) > slabTop)
+            continue;
+        const float a = component(v, acrossA);
+        const float b = component(v, acrossB);
+        loA = std::min(loA, a);
+        hiA = std::max(hiA, a);
+        loB = std::min(loB, b);
+        hiB = std::max(hiB, b);
+    }
+
+    const float widthA = component(max, acrossA) - component(min, acrossA);
+    const float widthB = component(max, acrossB) - component(min, acrossB);
+    if (!(widthA > 0.0f) || !(widthB > 0.0f))
+        return 0.0;
+    return double((hiA - loA) / widthA) * double((hiB - loB) / widthB);
 }
 
 /// Maps a vertex from Y-up onto the Z-up the renderer draws, keeping the front
@@ -76,12 +171,14 @@ QVector3D toZUp(const QVector3D &v)
 
 /// True if the model stands along Y instead of Z.
 ///
-/// OBJ stores no up axis. Blender, the exporter most OBJ files come from, writes
-/// Y as up by default, while CAD and 3D-printing tools write Z, as the renderer
-/// expects. A model usually rests on the plane of the origin, so the lower
-/// bound that sits nearer to zero points at the up axis; when both axes look
-/// alike, the Blender header decides.
-bool isYUp(const QVector<QVector3D> &vertices, bool blenderHeader)
+/// OBJ stores no up axis. Game engines and DCC tools mostly write Y as up, while
+/// CAD and 3D-printing tools write Z, as the renderer expects. A model usually
+/// rests on the plane of the origin, so the lower bound that sits nearer to zero
+/// points at the up axis. When that is not clear, the axis whose bottom covers
+/// the footprint is the one the model stands on, which also catches models
+/// whose base is away from the origin. When neither settles it, the header of
+/// the file decides.
+bool isYUp(const QVector<QVector3D> &vertices, bool headerSaysYUp)
 {
     if (vertices.isEmpty())
         return false;
@@ -97,17 +194,30 @@ bool isYUp(const QVector<QVector3D> &vertices, bool blenderHeader)
         max.setZ(std::max(max.z(), v.z()));
     }
 
-    // 1 for an axis whose model touches the zero plane, 0 for one it straddles.
+    // 1 for an axis whose lower bound is on the zero plane, 0 for one it
+    // straddles.
     auto floorScore = [](float low, float extent) {
         return extent > 0.0f ? 1.0 - std::min(1.0, std::abs(double(low)) / double(extent)) : 0.0;
     };
     const double yScore = floorScore(min.y(), max.y() - min.y());
     const double zScore = floorScore(min.z(), max.z() - min.z());
 
+    // A model usually rests on the plane of the origin, so the lower bound
+    // nearer to zero points at the up axis. The margin keeps a near tie, where
+    // the bounds say nothing, out of the decision.
     constexpr double kDecisive = 0.15;
     if (std::abs(yScore - zScore) >= kDecisive)
         return yScore > zScore;
-    return blenderHeader;
+
+    // A model that sits away from the origin shows it in its base instead: the
+    // axis whose bottom covers the footprint is the one it stands on. A slab
+    // below half the footprint is a side of the model, not a base.
+    const double yBase = baseCoverage(vertices, 1, min, max);
+    const double zBase = baseCoverage(vertices, 2, min, max);
+    if (std::max(yBase, zBase) >= 0.5)
+        return yBase > zBase;
+
+    return headerSaysYUp;
 }
 
 /// Resolves the position indices of one `f` line and fans them into triangles.
@@ -178,7 +288,7 @@ bool appendObjMesh(const QString &path, StlMesh &mesh)
         cursor = lineEnd < end ? lineEnd + 1 : end;
     }
 
-    if (isYUp(vertices, hasBlenderHeader(data))) {
+    if (isYUp(vertices, declaresYUp(data))) {
         for (QVector3D &vertex : mesh.triangles)
             vertex = toZUp(vertex);
     }
