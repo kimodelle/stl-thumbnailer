@@ -7,6 +7,17 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- OBJ previews of a Y-up model that sits centred, away from the zero plane, and
+  has no header, now stand upright. The reader takes the axis from where the
+  model rests on the zero plane when that is clear, then from the header when
+  the file names one, and otherwise from the axis whose bottom covers more of
+  the model's footprint. Two nearly equal base scores decide nothing, so a near
+  tie stays Z-up.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

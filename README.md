@@ -129,9 +129,11 @@ the common alternative STL MIME types, `model/step` and `model/obj`.
   has no field for the up axis: a model that stands along Y, as game engines,
   Blender and other DCC tools write it, is turned to the renderer's Z-up, while
   a model that already stands along Z is left alone. The decision comes from
-  where the model touches the zero plane, then from which axis's bottom covers
-  the model's footprint, and last from an up-axis note or an exporter name in
-  the header comments.
+  where the model touches the zero plane, then from an up-axis note or an
+  exporter name in the header comments, and otherwise from which axis's bottom
+  covers the model's footprint — the last step also catches a model that sits
+  centred, away from the origin, with no header, and a near tie there stays
+  Z-up.
 - `src/stepmesh.cpp` reads STEP. A STEP solid is a set of faces on analytic
   surfaces, so the reader parses the entity table, samples each face's boundary
   curves (lines, conics, rational and non-rational B-splines), maps the loops

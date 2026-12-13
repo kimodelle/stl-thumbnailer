@@ -93,10 +93,10 @@ int axisNamedUp(const QByteArray &comment)
     return 0;
 }
 
-/// True if the header comments of \p data say that the model is Y-up, either
-/// in an up-axis note or in the name of the exporter. Game engines and DCC
-/// tools mostly write Y, CAD tools mostly Z, and the note wins over the name.
-bool declaresYUp(const QByteArray &data)
+/// The up axis the header comments of \p data name: 1 for Y up, -1 for Z up,
+/// and 0 for none. An up-axis note wins over the name of the exporter. Game
+/// engines and DCC tools mostly write Y, CAD tools mostly Z.
+int declaredUpAxis(const QByteArray &data)
 {
     // The exporters the test files showed writing Y as up.
     static const char *const yUpTools[] = {"blender", "milkshape 3d"};
@@ -121,14 +121,14 @@ bool declaresYUp(const QByteArray &data)
     for (const QByteArray &comment : comments) {
         for (const char *tool : yUpTools) {
             if (comment.contains(tool))
-                return true;
+                return 1;
         }
         for (const char *tool : zUpTools) {
             if (comment.contains(tool))
-                return false;
+                return -1;
         }
     }
-    return false;
+    return 0;
 }
 
 /// How much of the model's footprint the bottom 5% of one axis covers, from 0
@@ -174,11 +174,13 @@ QVector3D toZUp(const QVector3D &v)
 /// OBJ stores no up axis. Game engines and DCC tools mostly write Y as up, while
 /// CAD and 3D-printing tools write Z, as the renderer expects. A model usually
 /// rests on the plane of the origin, so the lower bound that sits nearer to zero
-/// points at the up axis. When that is not clear, the axis whose bottom covers
-/// the footprint is the one the model stands on, which also catches models
-/// whose base is away from the origin. When neither settles it, the header of
-/// the file decides.
-bool isYUp(const QVector<QVector3D> &vertices, bool headerSaysYUp)
+/// points at the up axis, and that overrules a header that says otherwise. When
+/// that is not clear, the header decides: a file that states its axis, or names
+/// the tool that wrote it, needs no guess. A headerless file shows its axis in
+/// its base instead: the axis whose bottom covers more of the footprint is the
+/// one it stands on, which also catches a model that sits centred, away from the
+/// origin.
+bool isYUp(const QVector<QVector3D> &vertices, int declaredUp)
 {
     if (vertices.isEmpty())
         return false;
@@ -209,15 +211,18 @@ bool isYUp(const QVector<QVector3D> &vertices, bool headerSaysYUp)
     if (std::abs(yScore - zScore) >= kDecisive)
         return yScore > zScore;
 
-    // A model that sits away from the origin shows it in its base instead: the
-    // axis whose bottom covers the footprint is the one it stands on. A slab
-    // below half the footprint is a side of the model, not a base.
+    // A file that names its axis says more than its base can.
+    if (declaredUp != 0)
+        return declaredUp > 0;
+
+    // A headerless file that sits away from the origin, centred or not, shows
+    // its axis in its base: the axis whose bottom covers more of the footprint
+    // is the one it stands on. Two nearly equal scores come from small numbers
+    // that decide nothing, so a near tie stays Z-up.
+    constexpr double kBaseMargin = 0.05;
     const double yBase = baseCoverage(vertices, 1, min, max);
     const double zBase = baseCoverage(vertices, 2, min, max);
-    if (std::max(yBase, zBase) >= 0.5)
-        return yBase > zBase;
-
-    return headerSaysYUp;
+    return yBase - zBase >= kBaseMargin;
 }
 
 /// Resolves the position indices of one `f` line and fans them into triangles.
@@ -288,7 +293,7 @@ bool appendObjMesh(const QString &path, StlMesh &mesh)
         cursor = lineEnd < end ? lineEnd + 1 : end;
     }
 
-    if (isYUp(vertices, declaresYUp(data))) {
+    if (isYUp(vertices, declaredUpAxis(data))) {
         for (QVector3D &vertex : mesh.triangles)
             vertex = toZUp(vertex);
     }
