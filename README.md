@@ -132,8 +132,10 @@ the common alternative STL MIME types, `model/step` and `model/obj`.
   where the model touches the zero plane, then from an up-axis note or an
   exporter name in the header comments, and otherwise from which axis's bottom
   covers the model's footprint — the last step also catches a model that sits
-  centred, away from the origin, with no header, and a near tie there stays
-  Z-up.
+  centred, away from the origin, with no header. A near tie stays Z-up, and so
+  does a headerless model whose bottoms are both narrow ends, such as a prop on
+  a thin support: its shape reads the same as a part that lies along Z. Add an
+  up-axis comment to such a file if it needs turning.
 - `src/stepmesh.cpp` reads STEP. A STEP solid is a set of faces on analytic
   surfaces, so the reader parses the entity table, samples each face's boundary
   curves (lines, conics, rational and non-rational B-splines), maps the loops

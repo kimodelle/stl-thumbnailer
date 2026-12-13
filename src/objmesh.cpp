@@ -218,7 +218,10 @@ bool isYUp(const QVector<QVector3D> &vertices, int declaredUp)
     // A headerless file that sits away from the origin, centred or not, shows
     // its axis in its base: the axis whose bottom covers more of the footprint
     // is the one it stands on. Two nearly equal scores come from small numbers
-    // that decide nothing, so a near tie stays Z-up.
+    // that decide nothing, so a near tie stays Z-up. That is also the answer
+    // when both bottoms are narrow ends of the model, as when a prop stands on
+    // a thin support: such a shape reads the same as a part that lies along Z,
+    // so it keeps Z-up.
     constexpr double kBaseMargin = 0.05;
     const double yBase = baseCoverage(vertices, 1, min, max);
     const double zBase = baseCoverage(vertices, 2, min, max);

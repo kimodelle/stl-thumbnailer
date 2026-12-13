@@ -16,7 +16,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   model rests on the zero plane when that is clear, then from the header when
   the file names one, and otherwise from the axis whose bottom covers more of
   the model's footprint. Two nearly equal base scores decide nothing, so a near
-  tie stays Z-up.
+  tie stays Z-up. A headerless model whose bottoms are both narrow ends, as when
+  a prop stands on a thin support, also keeps Z-up: its shape reads the same as
+  a part that lies along Z, and turning those parts on a guess would break CAD
+  previews.
 
 ## [1.2.0] - 2026-12-09
 
